@@ -51,3 +51,6 @@ coverage/
 # trunk source
 spec/fixtures/spec-repos/trunk/**/*.etag
 spec/fixtures/spec-repos/trunk/*.yml
+
+# Local notes
+/notes

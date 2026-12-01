@@ -6,6 +6,7 @@ require 'tmpdir'
 module Pod
   module Downloader
     require 'cocoapods/downloader/cache'
+    require 'cocoapods/downloader/git_mirrors'
     require 'cocoapods/downloader/request'
     require 'cocoapods/downloader/response'
 
@@ -34,6 +35,7 @@ module Pod
     )
       can_cache &&= !Config.instance.skip_download_cache
 
+      GitMirrors.prepare(request.params)
       request = preprocess_request(request)
 
       if can_cache
