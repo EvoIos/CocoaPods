@@ -46,6 +46,13 @@ module Pod
         @generator.send(:license_text, @spec)
         UI.warnings.should.include 'Unable to read the license file'
       end
+
+      it 'does not warn for prebuilt pods without a license file' do
+        @spec.stubs(:license).returns(:type => 'MIT', :file => 'MISSING')
+        @spec.stubs(:attributes_hash).returns('vendored_frameworks' => 'BananaFramework.framework')
+        @generator.send(:license_text, @spec)
+        UI.warnings.should.not.include 'Unable to read the license file'
+      end
     end
 
     #-----------------------------------------------------------------------#

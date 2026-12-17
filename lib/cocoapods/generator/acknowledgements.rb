@@ -77,7 +77,7 @@ module Pod
             license_path = file_accessor(spec).root + license_file
             if File.exist?(license_path)
               text = IO.read(license_path)
-            else
+            elsif !prebuilt_spec?(spec)
               UI.warn "Unable to read the license file `#{license_file}` " \
               "for the spec `#{spec}`"
             end
@@ -87,6 +87,22 @@ module Pod
           text = format_license(text)
         end
         text
+      end
+
+      # Returns whether the spec ships only prebuilt artifacts, in which case
+      # a missing license file is expected (e.g. Pods served from a binary cache).
+      #
+      # @param  [Specification] spec
+      #         the specification to check.
+      #
+      # @return [Boolean]
+      #
+      def prebuilt_spec?(spec)
+        specs = [spec] + spec.recursive_subspecs
+        has_artifacts = specs.any? do |s|
+          s.attributes_hash['vendored_frameworks'] || s.attributes_hash['vendored_libraries']
+        end
+        specs.none? { |s| s.attributes_hash['source_files'] } && has_artifacts
       end
 
       # Convenience method for users to format licenses
