@@ -1034,7 +1034,32 @@ module Pod
       dependent_targets.uniq.each do |dependent_target|
         header_search_paths.concat(sandbox.public_headers.search_paths(platform, dependent_target.pod_name, defines_module? && dependent_target.uses_modular_headers?(false)))
       end
+      dependent_targets.uniq.each do |dependent_target|
+        header_search_paths.concat(dependent_target.vendored_framework_header_search_paths)
+      end
       header_search_paths.uniq
+    end
+
+    # @return [Array<String>] The header search paths of the vendored
+    #         frameworks shipped with this target.
+    #
+    # Vendored frameworks only expose their headers through
+    # `FRAMEWORK_SEARCH_PATHS`, which does not resolve flat
+    # `#import "Header.h"` imports coming from other pods. Adding their
+    # `Headers` directories mirrors the behavior of source pods, whose public
+    # headers are linked into `Pods/Headers/Public`.
+    #
+    def vendored_framework_header_search_paths
+      @vendored_framework_header_search_paths ||= begin
+        framework_paths = file_accessors.flat_map(&:vendored_frameworks).select do |framework|
+          framework.extname == '.framework'
+        end
+        framework_paths.map do |framework|
+          headers_dir = framework + 'Headers'
+          next unless headers_dir.directory?
+          File.join('${PODS_ROOT}', headers_dir.relative_path_from(sandbox.root).to_s)
+        end.compact.uniq
+      end
     end
 
     # @param [Specification] spec the specification to return build settings for.
