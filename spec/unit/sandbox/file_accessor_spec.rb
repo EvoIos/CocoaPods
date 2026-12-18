@@ -325,6 +325,20 @@ module Pod
         UI.warnings.should.include "A license was specified in podspec `#{@spec_consumer.name}` but the file does not exist - #{@accessor.root + 'PathThatDoesNotExist/LICENSE'}\n"
       end
 
+      it 'does not warn about a missing LICENSE file for prebuilt pods' do
+        @spec_consumer.stubs(:license).returns(:file => 'PathThatDoesNotExist/LICENSE')
+        @spec.stubs(:attributes_hash).returns('vendored_frameworks' => 'BananaFramework.framework')
+        @accessor.developer_files
+        UI.warnings.should.not.include 'A license was specified in podspec'
+      end
+
+      it 'does not warn about a missing LICENSE file for prebuilt resource-only pods' do
+        @spec_consumer.stubs(:license).returns(:file => 'PathThatDoesNotExist/LICENSE')
+        @spec.stubs(:attributes_hash).returns('resources' => 'Banana.bundle')
+        @accessor.developer_files
+        UI.warnings.should.not.include 'A license was specified in podspec'
+      end
+
       it 'does not return auto-detected developer files when there are multiple podspecs' do
         @accessor.stubs(:specs).returns([@root + 'BananaLib.podspec', @root + 'OtherLib.podspec'])
         @accessor.developer_files.should == [

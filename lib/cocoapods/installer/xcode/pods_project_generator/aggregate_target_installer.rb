@@ -175,10 +175,11 @@ module Pod
           #
           def create_acknowledgements
             basepath = target.acknowledgements_basepath
+            file_accessors = target.pod_targets.map(&:file_accessors).flatten
+            warned_license_files = Set.new
             Generator::Acknowledgements.generators.each do |generator_class|
               path = generator_class.path_from_basepath(basepath)
-              file_accessors = target.pod_targets.map(&:file_accessors).flatten
-              generator = generator_class.new(file_accessors)
+              generator = generator_class.new(file_accessors, warned_license_files)
               update_changed_file(generator, path)
               add_file_to_support_group(path)
             end

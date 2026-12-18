@@ -53,6 +53,16 @@ module Pod
         @generator.send(:license_text, @spec)
         UI.warnings.should.not.include 'Unable to read the license file'
       end
+
+      it 'warns only once when multiple output formats share the warned specs' do
+        @spec.stubs(:license).returns(:type => 'MIT', :file => 'MISSING')
+        warned_license_files = Set.new
+        generators = [Pod::Generator::Plist, Pod::Generator::Markdown].map do |generator_class|
+          generator_class.new([@file_accessor], warned_license_files)
+        end
+        generators.each { |generator| generator.send(:license_text, @spec) }
+        UI.warnings.scan('Unable to read the license file').size.should == 1
+      end
     end
 
     #-----------------------------------------------------------------------#

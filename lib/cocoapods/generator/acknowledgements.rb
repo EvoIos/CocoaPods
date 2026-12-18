@@ -1,3 +1,5 @@
+require 'set'
+
 module Pod
   module Generator
     class Acknowledgements
@@ -16,8 +18,14 @@ module Pod
 
       # @param [Array<Sandbox::FileAccessor>] @see file_accessors.
       #
-      def initialize(file_accessors)
+      # @param [Set] warned_license_files
+      #        The specs whose missing license file has already been reported.
+      #        Generators for the same target share this set so that each spec
+      #        is only warned about once across all output formats.
+      #
+      def initialize(file_accessors, warned_license_files = Set.new)
         @file_accessors = file_accessors
+        @warned_license_files = warned_license_files
       end
 
       #-----------------------------------------------------------------------#
@@ -77,7 +85,7 @@ module Pod
             license_path = file_accessor(spec).root + license_file
             if File.exist?(license_path)
               text = IO.read(license_path)
-            elsif !prebuilt_spec?(spec)
+            elsif !spec.prebuilt? && @warned_license_files.add?(spec)
               UI.warn "Unable to read the license file `#{license_file}` " \
               "for the spec `#{spec}`"
             end
@@ -87,22 +95,6 @@ module Pod
           text = format_license(text)
         end
         text
-      end
-
-      # Returns whether the spec ships only prebuilt artifacts, in which case
-      # a missing license file is expected (e.g. Pods served from a binary cache).
-      #
-      # @param  [Specification] spec
-      #         the specification to check.
-      #
-      # @return [Boolean]
-      #
-      def prebuilt_spec?(spec)
-        specs = [spec] + spec.recursive_subspecs
-        has_artifacts = specs.any? do |s|
-          s.attributes_hash['vendored_frameworks'] || s.attributes_hash['vendored_libraries']
-        end
-        specs.none? { |s| s.attributes_hash['source_files'] } && has_artifacts
       end
 
       # Convenience method for users to format licenses

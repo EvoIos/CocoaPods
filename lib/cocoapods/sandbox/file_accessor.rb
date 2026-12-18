@@ -422,7 +422,7 @@ module Pod
 
         if license_path = spec_consumer.license[:file]
           license_path = root + license_path
-          unless File.exist?(license_path)
+          unless File.exist?(license_path) || spec.prebuilt?
             UI.warn "A license was specified in podspec `#{spec.name}` but the file does not exist - #{license_path}"
           end
         end
